@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#15121c">
+  <meta name="color-scheme" content="dark light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mana">
+  <meta name="description" content="ตัวนับ HP, Mana และแก้วหมดสำหรับ Not Enough Mana">
+  <title>Not Enough Mana</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="./css/styles.css">
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header class="app-header">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="" width="40" height="40">
+        <div>
+          <span class="brand-name" lang="en">Not Enough Mana</span>
+          <span class="connection" id="connection" role="status">กำลังตรวจสอบออฟไลน์</span>
+        </div>
+      </div>
+      <details id="settings" class="settings" hidden>
+        <summary aria-label="Settings">ตั้งค่า</summary>
+        <div class="settings-panel">
+          <fieldset class="theme-options" id="theme-options">
+            <legend>ธีม</legend>
+            <div class="theme-grid">
+              <label class="theme-option">
+                <input type="radio" name="theme" value="original" class="sr-only" checked>
+                <span class="theme-choice"><span class="theme-swatch" aria-hidden="true"></span>ธีมเดิม</span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="theme" value="dnd" class="sr-only">
+                <span class="theme-choice"><span class="theme-swatch" aria-hidden="true"></span>D&amp;D</span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="theme" value="dark" class="sr-only">
+                <span class="theme-choice"><span class="theme-swatch" aria-hidden="true"></span>Dark</span>
+              </label>
+              <label class="theme-option">
+                <input type="radio" name="theme" value="pastel" class="sr-only">
+                <span class="theme-choice"><span class="theme-swatch" aria-hidden="true"></span>พาสเทล</span>
+              </label>
+            </div>
+          </fieldset>
+          <p class="hint" id="settings-error" role="alert" hidden></p>
+          <label class="wake-toggle">
+            <input id="wake" type="checkbox" aria-describedby="wake-status">
+            เปิดหน้าจอค้างไว้
+          </label>
+          <p class="hint" id="wake-status" role="status"></p>
+          <button id="lock" type="button">ล็อกแอป</button>
+        </div>
+      </details>
+      <div class="pwa-actions" id="pwa-actions" hidden>
+        <button type="button" id="install" hidden>ติดตั้งแอป</button>
+        <p id="install-ios" hidden>ติดตั้งบน iOS จากเมนูแชร์ใน Safari → เพิ่มไปยังหน้าจอโฮม → เปิดเป็นเว็บแอป (ถ้ามี) → เพิ่ม</p>
+        <div id="update-banner" class="update-banner" hidden>
+          <p id="update-status" role="status">มีอัปเดต (Update available)</p>
+          <button type="button" id="update">อัปเดตและเปิดใหม่</button>
+        </div>
+        <p id="install-status" role="status" hidden></p>
+      </div>
+    </header>
+
+    <main>
+      <section class="gate" id="gate" aria-labelledby="gate-title">
+        <div class="gate-panel">
+          <img class="gate-gem" src="./icons/icon-192.png" alt="" width="112" height="112">
+          <h1 id="gate-title" lang="en">Not Enough<br>Mana</h1>
+          <form id="unlock-form" autocomplete="off">
+            <label for="access-code" lang="en">Access Code</label>
+            <div class="password-row">
+              <input type="password" id="access-code" required spellcheck="false" autocapitalize="none" aria-describedby="auth-message">
+              <button id="show-code" type="button" aria-controls="access-code" aria-pressed="false">แสดง</button>
+            </div>
+            <button type="submit" id="unlock" class="primary" disabled>ปลดล็อก</button>
+            <p class="notice error" id="auth-message" role="alert" hidden></p>
+          </form>
+          <noscript><p class="notice error">เปิด JavaScript เพื่อใช้แอป</p></noscript>
+        </div>
+      </section>
+
+      <section id="tracker" aria-labelledby="tracker-title" hidden>
+        <h1 class="sr-only" id="tracker-title" tabindex="-1">ตัวนับเกม Not Enough Mana</h1>
+        <div class="game-notices">
+          <p class="notice error" id="game-error" role="alert" hidden></p>
+          <p class="notice" id="game-status" role="status" hidden></p>
+        </div>
+
+        <section class="recovery panel" id="recovery" aria-labelledby="recovery-title" hidden>
+          <h2 id="recovery-title">เปิดข้อมูลเกมไม่ได้</h2>
+          <div class="button-row">
+            <button id="retry" type="button">ลองอ่านอีกครั้ง</button>
+            <button id="raw-export" type="button" hidden>ดาวน์โหลดข้อมูลดิบ</button>
+          </div>
+        </section>
+
+        <div id="game-controls" hidden>
+          <section class="panel resource hp" aria-labelledby="hp-label">
+            <h2 id="hp-label"><span class="resource-mark" aria-hidden="true">♥</span> HP</h2>
+            <div class="counter">
+              <button type="button" class="step" data-resource="hp" data-step="-1" aria-label="ลด HP">−</button>
+              <output id="hp-value" aria-label="HP ปัจจุบัน">10</output>
+              <button type="button" class="step" data-resource="hp" data-step="1" aria-label="เพิ่ม HP">+</button>
+            </div>
+          </section>
+
+          <section class="panel resource mana" aria-labelledby="mana-label">
+            <h2 id="mana-label"><span class="resource-mark" aria-hidden="true">◆</span> Mana</h2>
+            <div class="counter">
+              <button type="button" class="step" data-resource="mana" data-step="-1" aria-label="ลด Mana">−</button>
+              <output id="mana-value" aria-label="Mana ปัจจุบัน">0</output>
+              <button type="button" class="step" data-resource="mana" data-step="1" aria-label="เพิ่ม Mana">+</button>
+            </div>
+          </section>
+
+          <section class="panel glass" aria-labelledby="glass-label">
+            <header class="glass-header">
+              <h2 id="glass-label"><span class="resource-mark" aria-hidden="true">◈</span> แก้วหมด</h2>
+              <output id="glass-value" aria-label="จำนวนแก้วหมด">0</output>
+            </header>
+            <div class="glass-settings">
+              <label class="glass-label" for="glass-mana">Mana ที่ได้รับ <span id="glass-choice">+3</span></label>
+              <button type="button" id="glass-lock" class="glass-lock" aria-label="ล็อกการปรับ Mana ที่ได้รับ"
+                aria-pressed="false" aria-controls="glass-mana glass-less glass-more">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                  <path class="shackle-closed" d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                  <path class="shackle-open" d="M8 11V7a4 4 0 0 1 7.8-1.2"></path>
+                  <path d="M12 15v2"></path>
+                </svg>
+              </button>
+            </div>
+            <div class="range-row">
+              <button type="button" class="step" id="glass-less" aria-label="ลด Mana ที่ได้รับ">−</button>
+              <input type="range" id="glass-mana" min="0" max="10" step="1" value="3">
+              <button type="button" class="step" id="glass-more" aria-label="เพิ่ม Mana ที่ได้รับ">+</button>
+            </div>
+            <output class="preview" id="glass-preview" for="glass-mana"></output>
+            <button type="button" class="primary confirm-glass" id="glass-confirm">ยืนยันแก้วหมด</button>
+          </section>
+
+          <section class="history panel" aria-labelledby="history-label">
+            <header class="section-header">
+              <h2 id="history-label">ประวัติการเล่น</h2>
+              <button id="undo" type="button">↶ Undo</button>
+            </header>
+            <ol class="history-log" id="history" reversed tabindex="0" aria-label="รายการประวัติจากล่าสุด"></ol>
+            <div class="button-row">
+              <button id="copy" type="button">คัดลอกประวัติ</button>
+              <button id="export" type="button">Export JSON</button>
+            </div>
+            <p class="hint" id="history-status" role="status" hidden></p>
+          </section>
+        </div>
+
+        <footer class="game-footer">
+          <button id="clear" type="button" class="danger">ล้างเกม</button>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="clear-dialog" aria-labelledby="clear-title" aria-describedby="clear-description">
+    <h2 id="clear-title">ล้างเกมและประวัติ?</h2>
+    <p id="clear-description">ข้อมูลเกมและประวัติทั้งหมดของเกมนี้จะถูกลบ การล้างเกมใช้ Undo ย้อนกลับไม่ได้</p>
+    <form method="dialog" class="button-row">
+      <button value="cancel" autofocus>ยกเลิก</button>
+      <button value="clear" class="danger">ยืนยันล้างเกม</button>
+    </form>
+  </dialog>
+
+  <template id="history-entry">
+    <li>
+      <div class="history-meta"><span class="sequence"></span><time></time></div>
+      <p class="history-action"><strong></strong><span class="event-delta"></span><span class="undone" hidden>Undo แล้ว</span></p>
+      <p class="snapshots"><span class="snapshot-before"></span> <span class="snapshot-after"></span></p>
+    </li>
+  </template>
+</body>
+</html>
